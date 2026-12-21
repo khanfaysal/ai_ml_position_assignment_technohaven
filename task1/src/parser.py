@@ -4,17 +4,19 @@ from pathlib import Path
 
 
 def inspect_dataset():
+# Locate CSV file
     csv_path = (
         Path(__file__).parent.parent
         / "data"
         / "raw"
         / "task.csv"
     )
-
+    
+# Check if the CSV file exists
     if not csv_path.exists():
         raise FileNotFoundError(f"CSV file not found: {csv_path}")
 
-
+# Load CSV data
     with open(csv_path, "r", encoding="utf-8-sig", newline="") as file:
         reader = csv.DictReader(file)
 
@@ -22,12 +24,14 @@ def inspect_dataset():
 
         rows = list(reader)
 
+# Display the total number of rows in the dataset
     print("\nTotal Rows:", len(rows))
 
     if not rows:
         print("Dataset is empty!")
         return
 
+# inspect the first 3 rows of the dataset
     for index, row in enumerate(rows[:3], start=1):
         print(f"\n========== ROW {index}: RAW RESPONSE ==========")
         print(row.get("raw_response", "Column not found"))
@@ -35,6 +39,44 @@ def inspect_dataset():
         print(f"\n========== ROW {index}: BENCHMARK RESPONSE ==========")
         print(row.get("response", "Column not found"))
 
+    # Analyze the structure of all records in the dataset
+    print("\n========== ALL RECORDS STRUCTURE ANALYSIS ==========")
+
+    all_column_counts = set()
+
+    for index, row in enumerate(rows, start=1):
+        raw_response = row.get("raw_response") or ""
+
+        table_lines = [
+            line.strip()
+            for line in raw_response.splitlines()
+            if "|" in line
+        ]
+
+        column_counts = {
+            len(line.strip().strip("|").split("|"))
+            for line in table_lines
+        }
+
+        all_column_counts.update(column_counts)
+
+        print(
+            f"Record {index}: "
+            f"Table lines = {len(table_lines)}, "
+            f"Column counts = {sorted(column_counts)}"
+        )
+
+    # Step 7: Display structural summary
+    print("\n========== STRUCTURE SUMMARY ==========")
+    print("Total records:", len(rows))
+    print("Different column counts:", sorted(all_column_counts))
+
+    # Step 8: Inspect the empty CSV header column
+    if "" in (reader.fieldnames or []):
+        print("\n========== EMPTY CSV HEADER ANALYSIS ==========")
+
+        for index, row in enumerate(rows[:10], start=1):
+            print(f"Record {index}: {row.get('', '')!r}")
 
 if __name__ == "__main__":
     inspect_dataset()
