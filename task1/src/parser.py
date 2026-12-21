@@ -43,6 +43,7 @@ def inspect_dataset():
     print("\n========== ALL RECORDS STRUCTURE ANALYSIS ==========")
 
     all_column_counts = set()
+    representative_records = {}
 
     for index, row in enumerate(rows, start=1):
         raw_response = row.get("raw_response") or ""
@@ -59,6 +60,9 @@ def inspect_dataset():
         }
 
         all_column_counts.update(column_counts)
+        for count in column_counts:
+            if count not in representative_records:
+                representative_records[count] = index
 
         print(
             f"Record {index}: "
@@ -70,6 +74,7 @@ def inspect_dataset():
     print("\n========== STRUCTURE SUMMARY ==========")
     print("Total records:", len(rows))
     print("Different column counts:", sorted(all_column_counts))
+    print("Representative records:", representative_records)
 
     # Step 8: Inspect the empty CSV header column
     if "" in (reader.fieldnames or []):
@@ -77,6 +82,24 @@ def inspect_dataset():
 
         for index, row in enumerate(rows[:10], start=1):
             print(f"Record {index}: {row.get('', '')!r}")
+
+    # Inspect representative records
+    print("\n========== REPRESENTATIVE RECORDS ==========")
+
+    for column_count, record_number in representative_records.items():
+
+        row = rows[record_number - 1]
+
+        print(
+            f"\n========== COLUMN COUNT: {column_count} | "
+            f"RECORD: {record_number} =========="
+        )
+
+        print("\n--- RAW RESPONSE ---")
+        print(row.get("raw_response", ""))
+
+        print("\n--- BENCHMARK RESPONSE ---")
+        print(row.get("response", ""))
 
 if __name__ == "__main__":
     inspect_dataset()
