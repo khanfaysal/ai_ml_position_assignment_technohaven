@@ -1,0 +1,170 @@
+
+import csv
+from pathlib import Path
+
+
+def load_dataset():
+    csv_path = (
+        Path(__file__).parent.parent
+        / "data"
+        / "raw"
+        / "task.csv"
+    )
+
+    if not csv_path.exists():
+        raise FileNotFoundError(f"CSV file not found: {csv_path}")
+
+    with open(csv_path, "r", encoding="utf-8-sig", newline="") as file:
+        reader = csv.DictReader(file)
+        rows = list(reader)
+
+    return rows
+
+
+def get_table_structure(markdown):
+    table_lines = [
+        line.strip()
+        for line in markdown.splitlines()
+        if "|" in line
+    ]
+
+    column_counts = []
+
+    for line in table_lines:
+        cells = line.strip().strip("|").split("|")
+        column_counts.append(len(cells))
+
+    return {
+        "table_lines": len(table_lines),
+        "column_counts": sorted(set(column_counts)),
+    }
+
+
+def profile_dataset():
+    rows = load_dataset()
+
+    print("========== DATASET PROFILE ==========")
+    print("Total records:", len(rows))
+
+    print("\n========== RECORD STRUCTURE COMPARISON ==========")
+
+    for index, row in enumerate(rows, start=1):
+        raw = row.get("raw_response") or ""
+        benchmark = row.get("response") or ""
+
+        raw_structure = get_table_structure(raw)
+        benchmark_structure = get_table_structure(benchmark)
+
+        raw_patterns = detect_metadata_and_headers(raw)
+
+        print("  Metadata lines:", raw_patterns["metadata_lines"])
+        print("  Possible header lines:", raw_patterns["possible_header_lines"])
+
+        if index <= 5:
+            print("\n--- FIRST 8 RAW TABLE LINES ---")
+
+            table_lines = [
+                line.strip()
+                for line in raw.splitlines()
+                if "|" in line
+            ]
+
+            for line_number, line in enumerate(table_lines[:8], start=1):
+                print(f"Line {line_number}: {line}")
+
+            print("\n--- DETECTED CANDIDATES ---")
+
+            all_lines = raw.splitlines()
+
+            for line_number in raw_patterns["metadata_lines"]:
+                print(f"Metadata: {all_lines[line_number - 1]}")
+
+            for line_number in raw_patterns["possible_header_lines"]:
+                print(f"Header: {all_lines[line_number - 1]}")
+
+        print(f"\nRecord {index}")
+        print(
+            f"Raw: {raw_structure['table_lines']} lines, "
+            f"columns {raw_structure['column_counts']}"
+        )
+        print(
+            f"Benchmark: {benchmark_structure['table_lines']} lines, "
+            f"columns {benchmark_structure['column_counts']}"
+        )
+
+
+
+def detect_metadata_and_headers(markdown):
+    lines = markdown.splitlines()
+
+    metadata_keywords = [
+        "in thousands of",
+        "in bdt",
+        "statement of",
+        "year ended",
+        "as at",
+    ]
+
+    header_keywords = [
+        "notes",
+        "description",
+        "particulars",
+    ]
+
+    metadata_lines = []
+    repeated_header_lines = []
+
+    for line_number, line in enumerate(lines, start=1):
+        cleaned = line.strip().lower()
+
+        if not cleaned or "|" not in cleaned:
+            continue
+
+        cells = [
+            cell.strip().lower()
+            for cell in cleaned.strip("|").split("|")
+        ]
+
+        # Detect metadata rows
+        if any(keyword in cleaned for keyword in metadata_keywords):
+            metadata_lines.append(line_number)
+            continue
+
+        # Ignore long explanatory sentences
+        if len(cleaned.split()) > 12:
+            continue
+
+        # Detect common header labels
+        has_header_keyword = any(
+            keyword in cleaned
+            for keyword in header_keywords
+        )
+
+        # Detect year/date-like values
+        has_year_or_date = any(
+            any(char.isdigit() for char in cell)
+            for cell in cells
+        )
+
+        if has_header_keyword and has_year_or_date:
+            repeated_header_lines.append(line_number)
+
+        # Detect headers containing only year/date values
+        elif (
+            len(cells) >= 2
+            and all(
+                any(char.isdigit() for char in cell)
+                for cell in cells
+                if cell
+            )
+            and sum(bool(cell) for cell in cells) >= 2
+        ):
+            repeated_header_lines.append(line_number)
+
+    return {
+        "metadata_lines": metadata_lines,
+        "possible_header_lines": repeated_header_lines,
+    }
+
+if __name__ == "__main__":
+    profile_dataset()

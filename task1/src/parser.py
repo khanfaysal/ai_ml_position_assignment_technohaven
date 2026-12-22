@@ -12,9 +12,11 @@ def inspect_dataset():
         / "task.csv"
     )
     
+    
 # Check if the CSV file exists
     if not csv_path.exists():
         raise FileNotFoundError(f"CSV file not found: {csv_path}")
+
 
 # Load CSV data
     with open(csv_path, "r", encoding="utf-8-sig", newline="") as file:
@@ -24,6 +26,7 @@ def inspect_dataset():
 
         rows = list(reader)
 
+
 # Display the total number of rows in the dataset
     print("\nTotal Rows:", len(rows))
 
@@ -31,13 +34,30 @@ def inspect_dataset():
         print("Dataset is empty!")
         return
 
-# inspect the first 3 rows of the dataset
+
+# Inspect the first 3 rows of the dataset
     for index, row in enumerate(rows[:3], start=1):
         print(f"\n========== ROW {index}: RAW RESPONSE ==========")
         print(row.get("raw_response", "Column not found"))
 
         print(f"\n========== ROW {index}: BENCHMARK RESPONSE ==========")
         print(row.get("response", "Column not found"))
+
+    # Inspect a specific record (Record 5)
+    record_number = 7
+
+    if 1 <= record_number <= len(rows):
+        row = rows[record_number - 1]
+
+        print(f"\n========== RECORD {record_number}: RAW RESPONSE ==========")
+        print(row.get("raw_response", "Column not found"))
+
+        print(f"\n========== RECORD {record_number}: BENCHMARK RESPONSE ==========")
+        print(row.get("response", "Column not found"))
+    else:
+        print(f"\nRecord {record_number} is not available.")
+
+
 
     # Analyze the structure of all records in the dataset
     print("\n========== ALL RECORDS STRUCTURE ANALYSIS ==========")
@@ -70,11 +90,15 @@ def inspect_dataset():
             f"Column counts = {sorted(column_counts)}"
         )
 
+
+
     # Step 7: Display structural summary
     print("\n========== STRUCTURE SUMMARY ==========")
     print("Total records:", len(rows))
     print("Different column counts:", sorted(all_column_counts))
     print("Representative records:", representative_records)
+
+
 
     # Step 8: Inspect the empty CSV header column
     if "" in (reader.fieldnames or []):
@@ -82,6 +106,8 @@ def inspect_dataset():
 
         for index, row in enumerate(rows[:10], start=1):
             print(f"Record {index}: {row.get('', '')!r}")
+
+
 
     # Inspect representative records
     print("\n========== REPRESENTATIVE RECORDS ==========")
