@@ -8,6 +8,9 @@ from profiling import load_dataset
 YEAR = re.compile(r"(19|20)\d{2}|\d{1,2}-[A-Za-z]{3}-\d{2}")
 AMOUNT = re.compile(r"\(?-?\d{1,3}([.,]\d{3})+\)?")
 UNIT_WORDS = ("taka", "bdt", "thousand")
+# A cell that holds only a currency unit, e.g. "BDT", "In Taka" or "BDT ('000)"
+UNIT_CELL = re.compile(r"(in |amount in )?(bdt|taka|tk\.?|'?000'?)( ?\(?'?000'?\)?)?")
+MAIN_HEADINGS = ("assets", "liabilities", "equity", "equity and liabilities")
 
 
 # True for the fake first line: 0 | 1 | 2 | 3
@@ -85,6 +88,7 @@ def drop_duplicate_columns(grid):
     rows = [list(row) for row in zip(*kept)]
     return [names] + rows
 
+
 # Change dots used as thousand separators into commas
 def fix_numbers(grid):
     header, body = grid[:1], grid[1:]
@@ -94,11 +98,68 @@ def fix_numbers(grid):
     ]
     return header + fixed
 
+
+# Change "Property. plant" into "Property, plant"
+def fix_text(grid):
+    header, body = grid[:1], grid[1:]
+    fixed = [
+        [re.sub(r"(?<=[A-Za-z]{2})\. (?=[a-z])", ", ", cell) for cell in row]
+        for row in body
+    ]
+    return header + fixed
+
+
+# Remove rows that are empty or hold only a currency unit
+def drop_unit_rows(grid):
+    result = grid[:1]
+    for row in grid[1:]:
+        filled = [cell for cell in row if cell]
+        if not all(UNIT_CELL.fullmatch(cell.lower()) for cell in filled):
+            result.append(row)
+    return result
+
+
+# Merge a row into the one above when it is a full or partial copy of it
+def merge_repeated_rows(grid):
+    result = grid[:1]
+    for row in grid[1:]:
+        above = result[-1]
+        pairs = list(zip(above, row))
+
+        same_label = len(result) > 1 and row[0] and row[0] == above[0]
+        no_conflict = all(a == b or not a or not b for a, b in pairs)
+        # A heading and a data row can share a label, so a value must match too
+        same_value = any(a and a == b for a, b in pairs[1:])
+
+        if same_label and no_conflict and same_value:
+            result[-1] = [a or b for a, b in pairs]
+        else:
+            result.append(row)
+    return result
+
+
+# Make the main section headings bold
+def bold_headings(grid):
+    result = grid[:1]
+    for row in grid[1:]:
+        is_heading = row[0].lower().rstrip(":") in MAIN_HEADINGS
+        if is_heading and not any(row[1:]):
+            row = [f"**{row[0]}**"] + row[1:]
+        result.append(row)
+    return result
+
+
 def correct_table(raw_response):
     grid = parse_markdown(raw_response)
+    width = max((len(row) for row in grid), default=0)
+    grid = [row + [""] * (width - len(row)) for row in grid]
     grid = fix_header(grid)
     grid = drop_duplicate_columns(grid)
     grid = fix_numbers(grid)
+    grid = fix_text(grid)
+    grid = drop_unit_rows(grid)
+    grid = merge_repeated_rows(grid)
+    grid = bold_headings(grid)
     return to_markdown(grid)
 
 
