@@ -1,9 +1,12 @@
 
 import csv
+import sys
 from pathlib import Path
 
 
 def inspect_dataset():
+    sys.stdout.reconfigure(encoding="utf-8")
+
 # Locate CSV file
     csv_path = (
         Path(__file__).parent.parent
@@ -43,7 +46,7 @@ def inspect_dataset():
         print(f"\n========== ROW {index}: BENCHMARK RESPONSE ==========")
         print(row.get("response", "Column not found"))
 
-    # Inspect a specific record (Record 5)
+    # Inspect a specific record (Record 7)
     record_number = 7
 
     if 1 <= record_number <= len(rows):
