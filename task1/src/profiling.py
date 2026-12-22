@@ -1,5 +1,6 @@
 
 import csv
+import re
 from pathlib import Path
 
 
@@ -48,6 +49,7 @@ def profile_dataset():
 
     print("\n========== RECORD STRUCTURE COMPARISON ==========")
 
+   
     for index, row in enumerate(rows, start=1):
         raw = row.get("raw_response") or ""
         benchmark = row.get("response") or ""
@@ -91,8 +93,47 @@ def profile_dataset():
             f"Benchmark: {benchmark_structure['table_lines']} lines, "
             f"columns {benchmark_structure['column_counts']}"
         )
+    print("\n========== DETECTION SUMMARY ==========")
 
+    total_metadata = 0
+    total_headers = 0
 
+    for index, row in enumerate(rows, start=1):
+        raw = row.get("raw_response") or ""
+
+        patterns = detect_metadata_and_headers(raw)
+
+        total_metadata += len(patterns["metadata_lines"])
+        total_headers += len(patterns["possible_header_lines"])
+
+        print(
+            f"Record {index}: "
+            f"Metadata = {len(patterns['metadata_lines'])}, "
+            f"Headers = {len(patterns['possible_header_lines'])}"
+        )
+
+    print("\nTotal metadata candidates:", total_metadata)
+    print("Total header candidates:", total_headers)
+
+def is_year_or_date_cell(cell):
+    cleaned = cell.strip().lower().replace(" ", "")
+
+    months = (
+        "january", "february", "march", "april",
+        "may", "june", "july", "august",
+        "september", "october", "november", "december"
+    )
+
+    if re.fullmatch(r"(19|20)\d{2}", cleaned):
+        return True
+
+    if any(
+        re.fullmatch(r"\d{1,2}" + month, cleaned)
+        for month in months
+    ):
+        return True
+
+    return False
 
 def detect_metadata_and_headers(markdown):
     lines = markdown.splitlines()
@@ -142,9 +183,9 @@ def detect_metadata_and_headers(markdown):
 
         # Detect year/date-like values
         has_year_or_date = any(
-            any(char.isdigit() for char in cell)
+            is_year_or_date_cell(cell)
             for cell in cells
-        )
+            )
 
         if has_header_keyword and has_year_or_date:
             repeated_header_lines.append(line_number)
@@ -153,10 +194,10 @@ def detect_metadata_and_headers(markdown):
         elif (
             len(cells) >= 2
             and all(
-                any(char.isdigit() for char in cell)
+                 is_year_or_date_cell(cell)
                 for cell in cells
                 if cell
-            )
+        )
             and sum(bool(cell) for cell in cells) >= 2
         ):
             repeated_header_lines.append(line_number)
