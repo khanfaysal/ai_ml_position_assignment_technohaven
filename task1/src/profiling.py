@@ -3,6 +3,11 @@ import csv
 import re
 from pathlib import Path
 
+from parser import parse_markdown
+
+# Numbers with thousand separators, e.g. 1,440,480 or 1.440.480
+NUMBER = re.compile(r"\(?-?\d{1,3}(?:[.,]\d{3})+\)?")
+
 
 def load_dataset():
     csv_path = (
@@ -207,5 +212,68 @@ def detect_metadata_and_headers(markdown):
         "possible_header_lines": repeated_header_lines,
     }
 
+
+def find_number_errors(grid):
+    """Find numbers with a dot instead of a comma, e.g. 1.440.480."""
+    return [
+        cell
+        for row in grid[1:]
+        for cell in row
+        if NUMBER.fullmatch(cell) and "." in cell
+    ]
+
+
+def find_text_errors(grid):
+    """Find text with a dot instead of a comma, e.g. 'Property. plant'."""
+    return [
+        cell
+        for row in grid[1:]
+        for cell in row
+        if re.search(r"[A-Za-z]\. [a-z]", cell)
+    ]
+
+
+def find_duplicate_columns(grid):
+    """Find column pairs where at least 90% of the numbers are the same."""
+    columns = list(zip(*grid[1:]))
+    duplicates = []
+
+    for i in range(len(columns)):
+        for j in range(i + 1, len(columns)):
+            pairs = [
+                (a, b)
+                for a, b in zip(columns[i], columns[j])
+                if a and b and re.search(r"\d", a + b)
+            ]
+            same = sum(a == b for a, b in pairs)
+
+            # Skip columns with too few numbers to compare
+            if len(pairs) >= 3 and same / len(pairs) >= 0.9:
+                duplicates.append((i, j))
+
+    return duplicates
+
+
+def error_summary():
+    """Count each error type in the raw and the benchmark tables."""
+    rows = load_dataset()
+    checks = [find_number_errors, find_text_errors, find_duplicate_columns]
+
+    print("\n========== ERROR SUMMARY ==========")
+
+    for column in ("raw_response", "response"):
+        grids = [parse_markdown(row[column]) for row in rows]
+        print(f"\n{column}")
+
+        for check in checks:
+            results = [check(grid) for grid in grids]
+            print(
+                f"  {check.__name__}: "
+                f"records = {sum(map(bool, results))}, "
+                f"total = {sum(map(len, results))}"
+            )
+
+
 if __name__ == "__main__":
     profile_dataset()
+    error_summary()
