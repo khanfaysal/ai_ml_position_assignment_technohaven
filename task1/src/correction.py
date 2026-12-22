@@ -165,8 +165,12 @@ def correct_table(raw_response):
 
 if __name__ == "__main__":
     train, test = split_dataset(load_dataset())
-    score = average_score(
-        [correct_table(row["raw_response"]) for row in train],
-        [row["response"] for row in train],
-    )
-    print(f"Train score: {score:.4f}")
+
+    for name, part in (("Train", train), ("Test", test)):
+        raw = [row["raw_response"] for row in part]
+        expected = [row["response"] for row in part]
+        corrected = [correct_table(table) for table in raw]
+
+        before = average_score(raw, expected)
+        after = average_score(corrected, expected)
+        print(f"{name}: raw = {before:.4f}, rule-based = {after:.4f}")
