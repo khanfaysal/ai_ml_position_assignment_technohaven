@@ -2,19 +2,19 @@ import re
 
 
 def split_row(line: str) -> list[str]:
-    """Split one markdown table line into a list of cells."""
+    # Split one markdown table line into a list of cells.
     # Remove only one pipe from each side, so empty edge cells are kept
     line = line.strip().removeprefix("|").removesuffix("|")
     return [cell.strip() for cell in line.split("|")]
 
 
 def is_separator(cells: list[str]) -> bool:
-    """Return True for the |---|---| line below the header."""
+    # Return True for the |---|---| line below the header.
     return all(re.fullmatch(r":?-+:?", cell) for cell in cells)
 
 
 def parse_markdown(md: str) -> list[list[str]]:
-    """Convert a markdown table into a grid (list of rows)."""
+    # Convert a markdown table into a grid (list of rows).
     grid = [split_row(line) for line in md.splitlines() if "|" in line]
 
     # Only the second line can be a separator, a data row may also contain "-"
@@ -25,7 +25,7 @@ def parse_markdown(md: str) -> list[list[str]]:
 
 
 def to_markdown(grid: list[list[str]]) -> str:
-    """Convert a grid back into a markdown table. The first row is the header."""
+    # Convert a grid back into a markdown table. The first row is the header.
     if not grid:
         return ""
 

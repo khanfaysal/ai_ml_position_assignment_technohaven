@@ -214,7 +214,7 @@ def detect_metadata_and_headers(markdown):
 
 
 def find_number_errors(grid):
-    """Find numbers with a dot instead of a comma, e.g. 1.440.480."""
+    # Find numbers with a dot instead of a comma, e.g. 1.440.480.
     return [
         cell
         for row in grid[1:]
@@ -224,7 +224,7 @@ def find_number_errors(grid):
 
 
 def find_text_errors(grid):
-    """Find text with a dot instead of a comma, e.g. 'Property. plant'."""
+    # Find text with a dot instead of a comma, e.g. 'Property. plant'.
     return [
         cell
         for row in grid[1:]
@@ -234,7 +234,7 @@ def find_text_errors(grid):
 
 
 def find_duplicate_columns(grid):
-    """Find column pairs where at least 90% of the numbers are the same."""
+    # Find column pairs where at least 90% of the numbers are the same.
     columns = list(zip(*grid[1:]))
     duplicates = []
 
@@ -255,7 +255,7 @@ def find_duplicate_columns(grid):
 
 
 def error_summary():
-    """Count each error type in the raw and the benchmark tables."""
+    # Count each error type in the raw and the benchmark tables.
     rows = load_dataset()
     checks = [find_number_errors, find_text_errors, find_duplicate_columns]
 
