@@ -85,11 +85,20 @@ def drop_duplicate_columns(grid):
     rows = [list(row) for row in zip(*kept)]
     return [names] + rows
 
+# Change dots used as thousand separators into commas
+def fix_numbers(grid):
+    header, body = grid[:1], grid[1:]
+    fixed = [
+        [cell.replace(".", ",") if AMOUNT.fullmatch(cell) else cell for cell in row]
+        for row in body
+    ]
+    return header + fixed
 
 def correct_table(raw_response):
     grid = parse_markdown(raw_response)
     grid = fix_header(grid)
     grid = drop_duplicate_columns(grid)
+    grid = fix_numbers(grid)
     return to_markdown(grid)
 
 
