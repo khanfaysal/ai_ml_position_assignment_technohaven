@@ -56,9 +56,40 @@ def fix_header(grid):
     return [header] + grid[end:]
 
 
+# Merge a column into the one on its left when it adds nothing new
+def drop_duplicate_columns(grid):
+    if len(grid) < 2:
+        return grid
+
+    header, body = grid[0], grid[1:]
+    columns = [list(column) for column in zip(*body)]
+    names = [header[0]]
+    kept = [columns[0]]
+
+    for name, column in zip(header[1:], columns[1:]):
+        left = kept[-1]
+        pairs = [(a, b) for a, b in zip(left, column) if a and b]
+        same = sum(a == b for a, b in pairs)
+
+        is_empty = not any(column)
+        is_copy = bool(pairs) and same / len(pairs) >= 0.9
+        is_split = not pairs and (not name or name == names[-1])
+
+        if is_empty or is_copy or is_split:
+            kept[-1] = [a or b for a, b in zip(left, column)]
+            names[-1] = names[-1] or name
+        else:
+            kept.append(column)
+            names.append(name)
+
+    rows = [list(row) for row in zip(*kept)]
+    return [names] + rows
+
+
 def correct_table(raw_response):
     grid = parse_markdown(raw_response)
     grid = fix_header(grid)
+    grid = drop_duplicate_columns(grid)
     return to_markdown(grid)
 
 
