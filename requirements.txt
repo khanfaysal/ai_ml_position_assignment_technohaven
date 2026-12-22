@@ -1,0 +1,2 @@
+# Task 1 only uses the Python standard library (Python 3.9+), nothing to install.
+# Task 2 packages will be added here.
