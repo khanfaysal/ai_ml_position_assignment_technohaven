@@ -14,12 +14,12 @@ I tried two ways: a set of rules written in Python, and two LLMs with the same p
 
 All methods were scored on the same 31 test rows. These rows were not used to write the rules or the prompt.
 
-| Method | Jaccard score |
-| --- | --- |
-| Raw input, no correction | 0.0614 |
-| Rule-based | 0.3344 |
-| gpt-oss-120b | 0.4312 |
-| gemini-3.5-flash-lite | 0.4618 |
+| Method                   | Jaccard score |
+| ------------------------ | ------------- |
+| Raw input, no correction | 0.0614        |
+| Rule-based               | 0.3344        |
+| gpt-oss-120b             | 0.4312        |
+| gemini-3.5-flash-lite    | 0.4618        |
 
 On the 69 train rows the rules go from 0.0762 to 0.4399.
 
@@ -32,14 +32,14 @@ The corrected tables are in `task1/results/`:
 
 I started by counting the errors in the raw tables.
 
-| Error | Tables out of 100 |
-| --- | --- |
-| First row is just column numbers (0, 1, 2, 3) | 100 |
-| Header split over several rows | 85 |
-| Currency text such as "In thousands of BDT" inside the table | 64 |
-| Dots in numbers instead of commas (1.440.480) | 63 |
-| The same column twice | 30 |
-| Dot instead of comma in a label ("Property. plant") | 16 |
+| Error                                                        | Tables out of 100 |
+| ------------------------------------------------------------ | ----------------- |
+| First row is just column numbers (0, 1, 2, 3)                | 100               |
+| Header split over several rows                               | 85                |
+| Currency text such as "In thousands of BDT" inside the table | 64                |
+| Dots in numbers instead of commas (1.440.480)                | 63                |
+| The same column twice                                        | 30                |
+| Dot instead of comma in a label ("Property. plant")          | 16                |
 
 There are also spelling mistakes, joined words ("ofproperty") and repeated rows, which I did not count.
 
@@ -55,15 +55,15 @@ I counted the errors on all 100 rows before splitting. After that, the rules and
 
 The function is `correct_table(raw_response)` in `task1/src/correction.py`. It splits the table into cells, runs these steps in order and joins it back.
 
-| Step | What it does | Train score after this step |
-| --- | --- | --- |
-| `fix_header` | drops the number row and merges the header rows into one | 0.3540 |
-| `drop_duplicate_columns` | removes empty and repeated columns | 0.3884 |
-| `fix_numbers` | 1.440.480 becomes 1,440,480, but note numbers like 9.1 stay | 0.4055 |
-| `fix_text` | "Property. plant" becomes "Property, plant" | 0.4057 |
-| `drop_unit_rows` | removes rows that only say BDT or Taka | 0.4258 |
-| `merge_repeated_rows` | joins a row with the one above if it is a copy | 0.4380 |
-| `bold_headings` | makes Assets, Liabilities and Equity bold | 0.4399 |
+| Step                     | What it does                                                | Train score after this step |
+| ------------------------ | ----------------------------------------------------------- | --------------------------- |
+| `fix_header`             | drops the number row and merges the header rows into one    | 0.3540                      |
+| `drop_duplicate_columns` | removes empty and repeated columns                          | 0.3884                      |
+| `fix_numbers`            | 1.440.480 becomes 1,440,480, but note numbers like 9.1 stay | 0.4055                      |
+| `fix_text`               | "Property. plant" becomes "Property, plant"                 | 0.4057                      |
+| `drop_unit_rows`         | removes rows that only say BDT or Taka                      | 0.4258                      |
+| `merge_repeated_rows`    | joins a row with the one above if it is a copy              | 0.4380                      |
+| `bold_headings`          | makes Assets, Liabilities and Equity bold                   | 0.4399                      |
 
 The header fix matters most, because extra rows at the top push everything below them out of place. I also tried making every heading bold, but the score went down, so only the main ones are bold.
 
@@ -84,21 +84,21 @@ The prompt is in `task1/src/prompts.py`. Both models get exactly the same text, 
 
 I tested it on 10 train tables. In the first try both models kept the title ("Consolidated income statement") as a normal row, which moved all the other rows down. Adding a rule about titles fixed most of that:
 
-| 10 train tables | Before | After |
-| --- | --- | --- |
-| gemini-3.5-flash-lite | 0.4018 | 0.4558 |
-| gpt-oss-120b | 0.4079 | 0.6452 |
+| 10 train tables            | Before | After  |
+| -------------------------- | ------ | ------ |
+| gemini-3.5-flash-lite      | 0.4018 | 0.4558 |
+| gpt-oss-120b               | 0.4079 | 0.6452 |
 | Rule-based, for comparison | 0.5786 | 0.5786 |
 
 After this I ran the test rows once and did not change the prompt again.
 
 **Comparison on the test rows**
 
-| | Rules | Gemini | gpt-oss |
-| --- | --- | --- | --- |
-| Tables with the right number of rows and columns | 7 | 12 | 11 |
-| Amounts missing from the output | 0 | 4 | 8 |
-| Amounts that were not in the input | 0 | 36 | 36 |
+|                                                  | Rules | Gemini | gpt-oss |
+| ------------------------------------------------ | ----- | ------ | ------- |
+| Tables with the right number of rows and columns | 7     | 12     | 11      |
+| Amounts missing from the output                  | 0     | 4      | 8       |
+| Amounts that were not in the input               | 0     | 36     | 36      |
 
 The LLMs are better at the structure and at spelling. The rules never change a digit, so they are safer when the numbers matter. Of the 36 new amounts, 25 from Gemini and 23 from gpt-oss match the correct table, so those are OCR mistakes the model repaired. The other 11 from Gemini are all in record 69, where the digits are right and only the brackets differ. gpt-oss has the same 11 plus two real mistakes: in record 19 it turned note number 6228 into 6,228, and in record 70 it lost the brackets of a negative amount.
 
