@@ -1,2 +1,4 @@
-# Task 1 only uses the Python standard library (Python 3.9+), nothing to install.
-# Task 2 packages will be added here.
+# Task 1 only uses the Python standard library, nothing to install.
+# Task 2
+faster-whisper==1.2.1
+av==16.1.0  # newer versions do not work with faster-whisper 1.2.1

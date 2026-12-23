@@ -2,7 +2,7 @@
 
 **Reading this in VS Code? Press Ctrl+Shift+V to see it formatted (Cmd+Shift+V on Mac).**
 
-Task 1 (fixing broken markdown tables) is finished except for the fine-tuning bonus. Task 2 (Bangla-English ASR) is not started yet.
+Task 1 (fixing broken markdown tables) is finished except for the fine-tuning bonus. Task 2 (Bangla-English ASR) is only started.
 
 ## Task 1: Fixing markdown tables
 
@@ -180,4 +180,21 @@ task1/
 
 ## Task 2: Bangla-English ASR
 
-Not started yet.
+I only had time to start this part. `task2/inference.py` takes an audio file and returns the text, the language and the time it took. It uses the pretrained Whisper small model with int8 weights, so it runs on a CPU.
+
+I tried it on three recordings of my own voice:
+
+| Recording | Result |
+| --- | --- |
+| English | almost right |
+| Bangla | language detected correctly, but the text was unusable |
+| Bangla and English mixed | detected as Hindi |
+
+So the model needs fine-tuning on the Bangla data before it is useful.
+
+Not done: dataset preparation, training, evaluation, the API and the web page.
+
+```
+pip install -r requirements.txt
+python task2/inference.py audio.mp3
+```
